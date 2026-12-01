@@ -7,7 +7,7 @@
 // run by every engine directly, whatever the API chose: pike, backtrack,
 // and the lazy DFA (with room, and with so little that it gives up for
 // pike), and a difference between them is printed, which no expected
-// output has.
+// output has. line prints the same for a regex already compiled.
 uses alloc, io
 
 const regex = @import("regex")
@@ -53,6 +53,13 @@ fn t(io: Io, a: Allocator, inout count: i64, pattern: []u8, s: []u8) void {
     defer a.free(re)
     var out: Buf(u8) = .empty
     defer a.free(out)
+    line(a, &out, re, s)
+    io.print(n, ": ", out)
+}
+
+// What t prints of re on s, in out (test/static.egg compares a pattern
+// compiled at comptime with the same compiled as the program runs).
+fn line(a: Allocator, inout out: Buf(u8), re: regex.Regex, s: []u8) void {
     var caps: Buf(?regex.Span) = .empty
     defer a.free(caps)
     if (!re.captures(a, s, &caps)) {
@@ -92,7 +99,6 @@ fn t(io: Io, a: Allocator, inout count: i64, pattern: []u8, s: []u8) void {
         a.append_str(&out, " ")
         quoted(a, &out, s[p.start..p.end])
     }
-    io.print(n, ": ", out)
 }
 
 // The slots of the leftmost match from every engine, for every group
