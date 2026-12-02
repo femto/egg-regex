@@ -227,10 +227,9 @@ clutch test
 match, the text with the matches replaced, and its pieces split;
 `test/replace.egg` has templates. Their expected output is what Go's
 `regexp` says of the same cases (`go run test/go/main.go`), which CI
-checks again. `test/errors.egg`
-has what is not a pattern, and `test/api.egg` the rest of the API;
-`test/static.egg` compares patterns compiled at comptime with the same
-compiled as the program runs. Every
-case is run by every engine as well (the DFA with room and with too little,
-so that it gives up), which must agree; `test/long.egg` checks the API on
-a 60 KB text, where it runs the DFA, against the Pike VM.
+checks again. `test/errors.egg` has what is not a pattern, and
+`test/api.egg` the rest of the API; `test/static.egg` compares patterns
+compiled at comptime with the same patterns compiled as the program runs.
+Every case is run by every engine as well (the DFA with room and with too
+little, so that it gives up), which must agree; `test/long.egg` checks the
+API on a 60 KB text, where it runs the DFA, against the Pike VM.
