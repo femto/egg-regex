@@ -33,12 +33,12 @@ fn main(io: Io, a: Allocator) !void {
 }
 ```
 
-It needs [Egg](https://github.com/femto/egg) 0.2.2 or later. In a
+It needs [Egg](https://github.com/femto/egg) 0.2.5 or later. In a
 project's `clutch.toml`:
 
 ```toml
 [dependencies]
-regex = "~> 0.1"
+regex = "~> 0.2"
 ```
 
 ## Matching
@@ -104,6 +104,39 @@ var out: Buf(u8) = .empty
 defer a.free(out)
 date.replace_all(a, &out, "on 2026-11-27", "$3/$2/$1")   // on 27/11/2026
 ```
+
+## Compiled when the program is
+
+A pattern known when writing the program can be compiled when the
+program is compiled, with Egg's `comptime`:
+
+```egg
+uses alloc, io
+
+const regex = @import("regex")
+
+const EMAIL = comptime regex.compile(@comptimeAllocator(), "(?P<user>\\w+)@(?P<host>[\\w.]+)")
+
+fn main(io: Io, a: Allocator) void {
+    const m = EMAIL.find(a, "write to bob@example.com") orelse return
+    io.print(m.start, "-", m.end)                     // 9-24
+}
+```
+
+eggc runs `regex.compile` as it compiles the program, and the `Regex` it
+gives is static data in the program: nothing compiles the pattern when
+the program runs, and nothing frees it. It matches exactly as the same
+pattern compiled at run time does (`test/static.egg` checks that). A
+pattern that does not compile is a compile error:
+
+```
+error[E160]: comptime code returned error.MissingParen
+```
+
+Such a `Regex` is a top-level constant, only borrowed: every method
+above works on it, and `a.free(EMAIL)` is an error (E139), as is
+moving it. A file that compiles one declares `uses alloc`, as for any
+other comptime code that allocates.
 
 ## Syntax
 
@@ -194,8 +227,9 @@ clutch test
 match, the text with the matches replaced, and its pieces split;
 `test/replace.egg` has templates. Their expected output is what Go's
 `regexp` says of the same cases (`go run test/go/main.go`), which CI
-checks again. `test/errors.egg`
-has what is not a pattern, and `test/api.egg` the rest of the API. Every
-case is run by every engine as well (the DFA with room and with too little,
-so that it gives up), which must agree; `test/long.egg` checks the API on
-a 60 KB text, where it runs the DFA, against the Pike VM.
+checks again. `test/errors.egg` has what is not a pattern, and
+`test/api.egg` the rest of the API; `test/static.egg` compares patterns
+compiled at comptime with the same patterns compiled as the program runs.
+Every case is run by every engine as well (the DFA with room and with too
+little, so that it gives up), which must agree; `test/long.egg` checks the
+API on a 60 KB text, where it runs the DFA, against the Pike VM.

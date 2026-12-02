@@ -1,0 +1,79 @@
+// A regex compiled when the program is compiled: comptime runs
+// regex.compile, and the Regex is static data in the program (Egg 0.2.5).
+// Each one must match exactly as the same pattern compiled as the
+// program runs: test/lib/check.egg's line for every text, printed once,
+// with "DIFFERS" and the run-time line after it where they do not agree.
+uses alloc, io
+
+const regex = @import("regex")
+const check = @import("lib/check.egg")
+
+const EMAIL = comptime regex.compile(@comptimeAllocator(), "(?P<user>\\w+)@(?P<host>[\\w.]+)")
+const WORDS = comptime regex.compile(@comptimeAllocator(), "\\p{L}+")
+const FOLD = comptime regex.compile(@comptimeAllocator(), "(?i)straße|k")
+const LINES = comptime regex.compile(@comptimeAllocator(), "(?m)^(\\d+)\\s*$")
+const LAZY = comptime regex.compile(@comptimeAllocator(), "a+?(b|)c*?")
+const BOUNDS = comptime regex.compile(@comptimeAllocator(), "\\bx{2,3}\\b|\\B")
+const EMPTY = comptime regex.compile(@comptimeAllocator(), "")
+
+fn texts() [7]str {
+    return [_]str{
+        "",
+        "write to bob@example.com or eve@test.org",
+        "Grüße, 日本語 and ΣΊΣΥΦΟΣ",
+        // The last is the Kelvin sign, which folds to k.
+        "STRASSE Straße K \xe2\x84\xaa",
+        "12\n 7 \n\nx\n3",
+        "aaabcc aac abc",
+        "xx xxx xxxx",
+    }
+}
+
+const TEXTS = comptime texts()
+
+fn same(io: Io, a: Allocator, inout n: i64, name: str, st: regex.Regex, pattern: []u8) void {
+    const rt = regex.compile(a, pattern) catch {
+        io.print(name, ": does not compile as the program runs")
+        return
+    }
+    defer a.free(rt)
+    for (TEXTS) |s| {
+        n = n + 1
+        var x: Buf(u8) = .empty
+        defer a.free(x)
+        check.line(a, &x, st, s)
+        var y: Buf(u8) = .empty
+        defer a.free(y)
+        check.line(a, &y, rt, s)
+        if (x == y) {
+            io.print(n, " ", name, ": ", x)
+        } else {
+            io.print(n, " ", name, ": ", x, " DIFFERS ", y)
+        }
+    }
+}
+
+fn main(io: Io, a: Allocator) void {
+    var n = 0
+    same(io, a, &n, "email", EMAIL, "(?P<user>\\w+)@(?P<host>[\\w.]+)")
+    same(io, a, &n, "words", WORDS, "\\p{L}+")
+    same(io, a, &n, "fold", FOLD, "(?i)straße|k")
+    same(io, a, &n, "lines", LINES, "(?m)^(\\d+)\\s*$")
+    same(io, a, &n, "lazy", LAZY, "a+?(b|)c*?")
+    same(io, a, &n, "bounds", BOUNDS, "\\bx{2,3}\\b|\\B")
+    same(io, a, &n, "empty", EMPTY, "")
+    // The API beyond matching reads a static Regex as well.
+    io.print(EMAIL.group_count(), " ", EMAIL.group_index("host") orelse -1, " ", EMAIL.group_index("x") orelse -1)
+    var caps: Buf(?regex.Span) = .empty
+    defer a.free(caps)
+    const s = "mail bob@example.com"
+    if (EMAIL.captures(a, s, &caps)) {
+        const host = caps[EMAIL.group_index("host") orelse 0] orelse return
+        io.print(s[host.start..host.end])
+    }
+    var it = regex.iter()
+    defer a.free(it)
+    while (WORDS.next(a, "один два три", &it)) |m| {
+        io.print(m.start, "-", m.end)
+    }
+}
