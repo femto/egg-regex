@@ -11,7 +11,7 @@ permissions:
 env:
   # The oldest Egg this package supports (README).
   EGG_REPO: femto/egg
-  EGG_REF: d61863da83c2344c9247d963c3e4ef700e77d01a # v0.2.4
+  EGG_REF: d124144e558c611cad61f2cf41c9ccb70f3f6cd2 # v0.2.5
 
 jobs:
   test:

@@ -33,7 +33,7 @@ fn main(io: Io, a: Allocator) !void {
 }
 ```
 
-It needs [Egg](https://github.com/femto/egg) 0.2.4 or later. In a
+It needs [Egg](https://github.com/femto/egg) 0.2.5 or later. In a
 project's `clutch.toml`:
 
 ```toml

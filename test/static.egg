@@ -1,5 +1,5 @@
 // A regex compiled when the program is compiled: comptime runs
-// regex.compile, and the Regex is static data in the program (Egg 0.2.4).
+// regex.compile, and the Regex is static data in the program (Egg 0.2.5).
 // Each one must match exactly as the same pattern compiled as the
 // program runs: test/lib/check.egg's line for every text, printed once,
 // with "DIFFERS" and the run-time line after it where they do not agree.
